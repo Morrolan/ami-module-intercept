@@ -358,6 +358,7 @@
                     <button class="watchlist-btn" onclick="showWatchlistModal()" data-explain-text="Manage Watchlist">★</button>
                     <select id="rangeSelect" onchange="updateRange()" data-explain-text="Range rings distance">
                         <option value="50" selected>50nm</option>
+                        <option value="75">75nm</option>
                         <option value="100">100nm</option>
                         <option value="200">200nm</option>
                         <option value="300">300nm</option>
@@ -579,6 +580,9 @@
         const MAX_TRAIL_POINTS = 100;
 
         let maxRange = 50;  // nautical miles
+        // Gap between range rings for each range choice; 75 nm steps out in
+        // 12.5 nm like 50 nm does. Any other range falls back to quarters.
+        const RANGE_RING_STEP_NM = { 50: 12.5, 75: 12.5, 100: 25, 200: 50, 300: 75 };
         let limitToRange = false;        // only display aircraft within maxRange of the observer
         let aircraftRetentionMs = 60000; // drop aircraft not heard from for this long
 
@@ -1648,7 +1652,9 @@ ACARS: ${r.statistics.acarsMessages} messages`;
 
             rangeRingsLayer = L.layerGroup();
 
-            const distances = [maxRange * 0.25, maxRange * 0.5, maxRange * 0.75, maxRange];
+            const step = RANGE_RING_STEP_NM[maxRange] || maxRange / 4;
+            const distances = [];
+            for (let i = 1; i * step <= maxRange + 1e-9; i++) distances.push(i * step);
             distances.forEach(nm => {
                 const meters = nm * 1852;
                 // Light dashed ring over a dark halo, so it reads on pale street maps
@@ -1675,7 +1681,7 @@ ACARS: ${r.statistics.acarsMessages} messages`;
                 const label = L.marker([labelLat, observerLocation.lon], {
                     icon: L.divIcon({
                         className: 'range-label',
-                        html: `<span style="color: #8fd3ff; font-size: 10px; background: rgba(0,0,0,0.7); padding: 1px 4px; border-radius: 2px;">${Math.round(nm)} nm</span>`,
+                        html: `<span style="color: #8fd3ff; font-size: 10px; white-space: nowrap; background: rgba(0,0,0,0.7); padding: 1px 4px; border-radius: 2px;">${Number.isInteger(nm) ? nm : nm.toFixed(1)} nm</span>`,
                         iconSize: [40, 12],
                         iconAnchor: [20, 6]
                     })
