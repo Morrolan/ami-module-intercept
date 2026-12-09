@@ -1618,6 +1618,7 @@ ACARS: ${r.statistics.acarsMessages} messages`;
 
         function updateRange() {
             maxRange = parseInt(document.getElementById('rangeSelect').value);
+            try { localStorage.setItem('adsb.range', String(maxRange)); } catch (e) { /* private mode */ }
             drawRangeRings();
             if (limitToRange) applyFilter();  // re-cull to the new range
         }
@@ -1981,8 +1982,14 @@ ACARS: ${r.statistics.acarsMessages} messages`;
                     });
             }, 6000);
 
-            // Restore saved display preferences (range limit + retention)
+            // Restore saved display preferences (range, range limit + retention)
             try {
+                const rangeEl = document.getElementById('rangeSelect');
+                const savedRange = localStorage.getItem('adsb.range');
+                if (rangeEl && [...rangeEl.options].some(o => o.value === savedRange)) {
+                    rangeEl.value = savedRange;
+                }
+                if (rangeEl) maxRange = parseInt(rangeEl.value, 10);
                 if (localStorage.getItem('adsb.limitRange') === '1') {
                     limitToRange = true;
                     const el = document.getElementById('limitRange');

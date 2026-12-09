@@ -47,3 +47,27 @@ def test_rings_toggle_off_removes_them(page):
     assert _ring_labels(page) == []
     page.check("#showRangeRings")
     assert _ring_labels(page) == EXPECTED["75"]
+
+
+
+def _revisit(page, base_url):
+    # A fresh visit (not a reload) so the browser cannot restore the form itself
+    page.goto(base_url + "/adsb/dashboard", wait_until="domcontentloaded")
+    page.wait_for_function("window.radarMap && typeof drawRangeRings === 'function'")
+    page.evaluate("drawRangeRings()")  # rings are drawn once the observer fix arrives
+
+
+def test_range_choice_survives_revisit(page, base_url):
+    page.select_option("#rangeSelect", "75")
+    _revisit(page, base_url)
+    assert page.input_value("#rangeSelect") == "75"
+    assert _ring_labels(page) == EXPECTED["75"]
+    assert page.errors == []
+
+
+def test_unknown_saved_range_falls_back_to_default(page, base_url):
+    page.evaluate("localStorage.setItem('adsb.range', '9999')")
+    _revisit(page, base_url)
+    assert page.input_value("#rangeSelect") == "50"
+    assert _ring_labels(page) == EXPECTED["50"]
+    assert page.errors == []
